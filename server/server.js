@@ -5,7 +5,6 @@ const helmet = require('helmet');
 const path = require('path');
 require('dotenv').config();
 
-
 const dns = require('dns');
 dns.setServers(['8.8.8.8', '1.1.1.1']);
 
@@ -19,21 +18,37 @@ const {
 
 const app = express();
 
+// Security
 app.use(
   helmet({
     crossOriginResourcePolicy: { policy: 'cross-origin' },
   })
 );
 
-const corsOptions = {
-  origin: process.env.CLIENT_URL || 'http://localhost:5173',
-  credentials: true,
-};
+// CORS configuration
+const allowedOrigins = [
+  'http://localhost:5173',
+  'https://zesty-manifestation-production-ffb71f80.up.railway.app',
+];
 
-app.use(cors(corsOptions));
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+
+      console.error('CORS blocked origin:', origin);
+      return callback(new Error('Not allowed by CORS'));
+    },
+    credentials: true,
+  })
+);
+
 app.use(express.json());
 app.use(generalLimiter);
 
+// Routes
 app.use('/api/auth', authLimiter, require('./routes/authRoutes'));
 app.use('/api/offices', require('./routes/officeRoutes'));
 app.use('/api/users', require('./routes/userRoutes'));
@@ -51,10 +66,12 @@ app.use(
 app.use('/api/profile', require('./routes/profileRoutes'));
 app.use('/api/audit-logs', require('./routes/auditRoutes'));
 
+// Health check
 app.get('/', (req, res) => {
   res.json({ message: 'API is running' });
 });
 
+// Protected test
 app.get('/api/protected-test', protect, (req, res) => {
   res.json({
     message: 'You are authenticated!',
@@ -62,6 +79,7 @@ app.get('/api/protected-test', protect, (req, res) => {
   });
 });
 
+// Start server
 const PORT = process.env.PORT || 5000;
 
 const startServer = async () => {
