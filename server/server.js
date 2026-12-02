@@ -18,6 +18,9 @@ const {
 
 const app = express();
 
+// Trust Railway reverse proxy
+app.set('trust proxy', 1);
+
 // Security
 app.use(
   helmet({
